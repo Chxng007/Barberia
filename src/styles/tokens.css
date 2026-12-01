@@ -1,0 +1,11 @@
+/* Generado por scripts/paleta.mjs a partir de referencias/fotos. No editar a mano: npm run paleta */
+:root {
+  color-scheme: dark;
+  --bg: #0e0e0e;
+  --surface: #1d1d1d;
+  --ink: #e8e8e8;
+  --muted: #919191;
+  --accent: #f4f4f4;
+  --accent-ink: #0e0e0e;
+  --line: #3a3a3a;
+}

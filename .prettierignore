@@ -1,0 +1,6 @@
+.next
+node_modules
+public
+modelo/salida
+referencias
+package-lock.json

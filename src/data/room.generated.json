@@ -1,0 +1,69 @@
+{
+  "lightmapScale": 32.82685089111328,
+  "lightmapSize": 2048,
+  "camera": {
+    "target": [0.15, 1.45, -0.3],
+    "dir": [-1, 0.95, 1.05],
+    "dist": 14,
+    "orthoDesktop": 9.8,
+    "orthoMobile": 7,
+    "shiftDesktop": -0.07
+  },
+  "hotspots": {
+    "desktop": {
+      "chair": {
+        "left": 58.15,
+        "top": 52.6,
+        "visible": true
+      },
+      "tv": {
+        "left": 82.2,
+        "top": 46.5,
+        "visible": true
+      },
+      "gallery": {
+        "left": 68.99,
+        "top": 42.45,
+        "visible": true
+      },
+      "counter": {
+        "left": 57.91,
+        "top": 37.57,
+        "visible": true
+      },
+      "door": {
+        "left": 35.37,
+        "top": 47.23,
+        "visible": true
+      }
+    },
+    "mobile": {
+      "chair": {
+        "left": 51.61,
+        "top": 51.15,
+        "visible": true
+      },
+      "tv": {
+        "left": 85.28,
+        "top": 48.45,
+        "visible": true
+      },
+      "gallery": {
+        "left": 66.79,
+        "top": 46.66,
+        "visible": true
+      },
+      "counter": {
+        "left": 51.28,
+        "top": 44.49,
+        "visible": true
+      },
+      "door": {
+        "left": 19.71,
+        "top": 48.77,
+        "visible": true
+      }
+    }
+  },
+  "version": "a519a07760"
+}
