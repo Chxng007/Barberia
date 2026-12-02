@@ -52,3 +52,6 @@ next-env.d.ts
 /.claude/
 .lighthouseci/
 *.lighthouse.json
+
+# citas en desarrollo
+/.data/

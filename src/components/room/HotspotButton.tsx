@@ -2,26 +2,21 @@
 
 import clsx from "clsx";
 import type { HotspotDef } from "@/data/room";
-import { useUi } from "@/store/useUi";
 import { runHotspot } from "./actions";
 
 /**
- * Zona interactiva invisible sobre cada objeto (sin puntos que tapen la sala).
- * Su etiqueta aparece al pasar el puntero por el objeto, al pasar el mouse o al llegar con Tab.
+ * Botón circular transparente sobre cada objeto de la sala, sin texto encima para no tapar la sala.
+ * Es lo único que ejecuta acciones: tocar el objeto 3D no hace nada. El nombre va en aria-label y title.
  */
 export function HotspotButton({ hotspot, className }: { hotspot: HotspotDef; className?: string }) {
-  const hovered = useUi((s) => s.hoveredHotspot === hotspot.id);
   return (
     <button
       type="button"
-      className={clsx("hotspot group", hovered && "is-hovered", className)}
+      className={clsx("hotspot", className)}
       aria-label={`${hotspot.label}. ${hotspot.description}`}
+      title={hotspot.label}
       data-hotspot={hotspot.id}
       onClick={() => runHotspot(hotspot.id)}
-    >
-      <span className="hotspot-label" aria-hidden="true">
-        {hotspot.label}
-      </span>
-    </button>
+    />
   );
 }

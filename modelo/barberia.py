@@ -22,7 +22,8 @@ from bpy_extras.object_utils import world_to_camera_view
 ARGS = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
 FAST = "--rapido" in ARGS
 ONLY_VIEWS = "--vistas" in ARGS
-ONLY_POSTERS = "--posters" in ARGS  # rehace pósters, og y reflejos sin volver a hornear
+ONLY_POSTERS = "--posters" in ARGS
+ONLY_DETAIL = "--detalle" in ARGS  # vistas de cerca: reloj, lista de precios y perchero  # rehace pósters, og y reflejos sin volver a hornear
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 TEX = os.path.join(ROOT, "modelo", "texturas")
 OUT = os.path.join(ROOT, "modelo", "salida")
@@ -56,7 +57,7 @@ def srgb(h):
     return tuple(((v + 0.055) / 1.055) ** 2.4 if v > 0.04045 else v / 12.92 for v in c)
 
 
-def mat(name, color="#808080", rough=0.5, metal=0.0, tex=None, emit=None, estr=0.0, alpha=False, coat=0.0):
+def mat(name, color="#808080", rough=0.5, metal=0.0, tex=None, emit=None, estr=0.0, alpha=False, coat=0.0, opacity=1.0):
     if name in MATS:
         return MATS[name]
     m = bpy.data.materials.new(name)
@@ -67,6 +68,8 @@ def mat(name, color="#808080", rough=0.5, metal=0.0, tex=None, emit=None, estr=0
     p.inputs["Metallic"].default_value = metal
     if coat and "Coat Weight" in p.inputs:
         p.inputs["Coat Weight"].default_value = coat
+    if opacity < 1.0:
+        p.inputs["Alpha"].default_value = opacity
     if tex:
         n = nt.nodes.new("ShaderNodeTexImage")
         n.image = bpy.data.images.load(os.path.join(TEX, tex))
@@ -103,7 +106,6 @@ M = {
     "escoba": lambda: mat("palo_escoba", "#c79a52", rough=0.5),
     "logo": lambda: mat("logo", tex="logo.png", rough=0.35, alpha=True),
     "poste": lambda: mat("poste", tex="poste.png", rough=0.2, coat=0.5),
-    "reloj": lambda: mat("reloj", tex="reloj.png", rough=0.3),
     "pino": lambda: mat("pino", "#1f4a2a", rough=0.85),
     "rojo": lambda: mat("adorno_rojo", "#a51d24", rough=0.3),
     "caja_navidad": lambda: mat("caja_navidad", tex="caja-navidad.png", rough=0.6),
@@ -121,6 +123,18 @@ M = {
     "parlante": lambda: mat("parlante", "#151515", rough=0.6),
     "secador": lambda: mat("caja_secador", "#c7342e", rough=0.5),
     "letrero_servicios": lambda: mat("letrero_servicios", "#1a1a1a", rough=0.4),
+    "bronce": lambda: mat("bronce_viejo", "#8f6f36", rough=0.38, metal=1.0),
+    "acero": lambda: mat("acero_cepillado", "#b9bdc0", rough=0.32, metal=1.0),
+    "madera_negra": lambda: mat("madera_negra", "#151312", rough=0.6),
+    "caucho_rojo": lambda: mat("caucho_rojo", "#b0222a", rough=0.5),
+    "reloj": lambda: mat("reloj", tex="reloj.jpg", rough=0.35, coat=0.6),
+    "lista-precios": lambda: mat("lista-precios", tex="lista-precios.jpg", rough=0.28, coat=0.5),
+    "salmo": lambda: mat("salmo-91", tex="salmo-91.jpg", rough=0.5),
+    "capa_colores": lambda: mat("capa_colores", tex="capa-colores.jpg", rough=0.8),
+    "capa_ribete": lambda: mat("capa_ribete", tex="capa-ribete.png", rough=0.78),
+    "dulces_bigben": lambda: mat("dulces_bigben", tex="dulces-bigben.jpg", rough=0.4),
+    "dulces_choco": lambda: mat("dulces_choco", tex="dulces-chocobreak.jpg", rough=0.35),
+    "vidrio_frasco": lambda: mat("vidrio_frasco", "#e6eef0", rough=0.04, opacity=0.22),
     # Sin hornear
     "espejo": lambda: mat("espejo", "#f2f2f2", rough=0.02, metal=1.0),
     "vidrio": lambda: mat("vidrio_repisa", "#cfd8d6", rough=0.05),
@@ -133,7 +147,7 @@ M = {
     "ac_display": lambda: mat("ac_display", "#111111", emit="#cfe6ff", estr=2.0),
 }
 for name in ("afiche-portapapeles", "afiche-cuadro-barber", "afiche-foto-chica", "afiche-placa-verde",
-             "afiche-barberia", "afiche-jb-chico", "lista-precios", "certificado", "qr-paga"):
+             "afiche-barberia", "afiche-jb-chico", "qr-paga"):
     M[name] = (lambda n: lambda: mat(n, tex=f"{n}.jpg", rough=0.45))(name)
 
 
@@ -266,6 +280,108 @@ def tube(g, w, points, r, material, verts=8):
     return finish(o, material, g, w)
 
 
+def disc_x(g, w, name, x, cy, cz, r, material, segs=64):
+    """Disco plano que mira a −x (pared de espejos), con UV de la textura cuadrada completa."""
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    center = bm.verts.new(T(x, cy, cz))
+    ring = [bm.verts.new(T(x, cy + r * math.sin(a), cz + r * math.cos(a))) for a in (i / segs * math.tau for i in range(segs))]
+    uvl = bm.loops.layers.uv.new("UVMap")
+    for i in range(segs):
+        f = bm.faces.new((center, ring[(i + 1) % segs], ring[i]))
+        for loop in f.loops:
+            c = loop.vert.co  # Blender: (x, −z, y)
+            loop[uvl].uv = (0.5 + (-c.y - cz) / (2 * r), 0.5 + (c.z - cy) / (2 * r))
+    bm.normal_update()
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    scene.collection.objects.link(o)
+    return finish(o, material, g, w)
+
+
+def cloth(g, w, name, x, profile, widths, material, nu=14, nv=40, folds=3.0, amp=0.012, phase=0.0, push=0.0):
+    """Tela colgante (capas): sigue el perfil (y, z) desde el gancho; ancho variable y pliegues verticales.
+    profile: lista de (y, z); widths: lista de (s_normalizado, ancho). UV: u a lo ancho, v = 1 arriba."""
+    pts = [Vector((0, a, b)) for a, b in profile]
+    seg = [(pts[i + 1] - pts[i]).length for i in range(len(pts) - 1)]
+    total = sum(seg)
+
+    def at(s):
+        for i, l in enumerate(seg):
+            if s <= l or i == len(seg) - 1:
+                t = min(1.0, s / l) if l else 0
+                p = pts[i].lerp(pts[i + 1], t)
+                d = (pts[i + 1] - pts[i]).normalized()
+                return p, Vector((0, d.z, -d.y))  # normal hacia afuera (+z cuando cuelga, +y cuando se apoya)
+            s -= l
+
+    def width(t):
+        for (t0, w0), (t1, w1) in zip(widths, widths[1:]):
+            if t <= t1:
+                return w0 + (w1 - w0) * (t - t0) / ((t1 - t0) or 1)
+        return widths[-1][1]
+
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    grid = []
+    for j in range(nv + 1):
+        t = j / nv
+        p, n = at(t * total)
+        wd = width(t)
+        k = min(1.0, t * total / 0.25)
+        row = []
+        for i in range(nu + 1):
+            u = i / nu
+            flat = 0.25 + 0.75 * abs(n.z)  # apoyada encima de la columna casi no hace pliegues
+            wave = 0.65 * math.sin(u * folds * math.tau + phase + t * 1.7) + 0.35 * math.sin(u * folds * 2.3 * math.tau + phase * 1.7 - t * 2.9)
+            off = amp * k * flat * wave + push
+            q = p + n * off
+            row.append(bm.verts.new(T(x + (u - 0.5) * wd, q.y, q.z)))
+        grid.append(row)
+    uvl = bm.loops.layers.uv.new("UVMap")
+    for j in range(nv):
+        for i in range(nu):
+            f = bm.faces.new((grid[j + 1][i], grid[j + 1][i + 1], grid[j][i + 1], grid[j][i]))
+            for loop, (a, b) in zip(f.loops, ((i, j + 1), (i + 1, j + 1), (i + 1, j), (i, j))):
+                loop[uvl].uv = (a / nu, 1 - b / nv)
+            f.smooth = True
+    bm.normal_update()
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    scene.collection.objects.link(o)
+    return finish(o, material, g, w)
+
+
+def sheet_station(g, name, cz, cy, w_, h_, material, x, curl=0.0, nu=8, nv=12):
+    """Hoja colgada en la pared de espejos con la punta de abajo un poco despegada (estandarte)."""
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    grid = []
+    for j in range(nv + 1):
+        v = j / nv
+        row = []
+        for i in range(nu + 1):
+            u = i / nu
+            dx = curl * (1 - v) ** 2 + 0.004 * math.sin(u * math.pi)
+            row.append(bm.verts.new(T(x - dx, cy - h_ / 2 + v * h_, cz - w_ / 2 + u * w_)))
+        grid.append(row)
+    uvl = bm.loops.layers.uv.new("UVMap")
+    for j in range(nv):
+        for i in range(nu):
+            f = bm.faces.new((grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]))
+            for loop, (a, b) in zip(f.loops, ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))):
+                loop[uvl].uv = (a / nu, b / nv)
+            f.smooth = True
+    bm.normal_update()
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    scene.collection.objects.link(o)
+    return finish(o, material, g, "station")
+
+
 # Planos sobre paredes: ayuda para colgar cosas planas en cada pared.
 def on_back(g, name, cx, cy, w_, h_, material, off=0.012):
     z = Z0 + off
@@ -359,13 +475,27 @@ box("Room", "back", (0.2, 0.14, 0.12), (0.3, 0.57, Z0 + 0.36), m("secador"), bev
 box("Room", "back", (0.12, 0.08, 0.005), (0.3, 0.58, Z0 + 0.42), m("blanco"))
 # Columna baja de piedra (foto 1, entre las sillas y la esquina)
 box("Room", "back", (0.42, 1.42, 0.26), (0.98, 0.71, Z0 + 0.13), m("pared"), bevel=0.005)
-# Perchero con 4 ganchos y capas: negra larga y otra de colores (fotos 1, 2)
-box("Room", "back", (0.42, 0.06, 0.025), (0.98, 2.02, Z0 + 0.013), m("negro_mate"))
-for i in range(4):
-    tube("Room", "back", [(0.83 + i * 0.1, 2.0, Z0 + 0.02), (0.83 + i * 0.1, 1.98, Z0 + 0.08), (0.83 + i * 0.1, 2.02, Z0 + 0.09)], 0.007, m("negro_mate"))
-box("Room", "back", (0.3, 1.02, 0.05), (1.07, 1.48, Z0 + 0.32), m("capa"), rot=(0.06, 0, 0), bevel=0.02)
-box("Room", "back", (0.12, 0.85, 0.05), (0.86, 1.57, Z0 + 0.31), m("capa_blanca"), rot=(0.05, 0, 0), bevel=0.015)
-box("Room", "back", (0.08, 0.5, 0.055), (0.86, 1.78, Z0 + 0.3), m("capa_color"), rot=(0.05, 0, 0), bevel=0.015)
+# Perchero (foto perchero-capas.jpg): listón negro con 3 ganchos dobles de bronce; capa de colores a la
+# izquierda y dos capas negras con ribete de cuadritos. Cuelgan del gancho, bajan pegadas a la pared y
+# caen por encima de la columna baja de piedra.
+RX, RY = 0.98, 2.02
+box("Room", "back", (0.56, 0.07, 0.022), (RX, RY, Z0 + 0.011), m("madera_negra"), bevel=0.004)
+HOOKS = (RX - 0.175, RX, RX + 0.175)  # 3 ganchos, una capa en cada uno, separadas
+for hx in HOOKS:
+    for dy in (-0.022, 0.022):
+        cyl("Room", "back", 0.006, 0.006, (hx, RY + dy, Z0 + 0.025), m("bronce"), axis="z", verts=10)
+    box("Room", "back", (0.022, 0.06, 0.004), (hx, RY, Z0 + 0.024), m("bronce"), bevel=0.003)
+    tube("Room", "back", [(hx, RY + 0.012, Z0 + 0.026), (hx, RY + 0.016, Z0 + 0.048), (hx, RY + 0.03, Z0 + 0.058), (hx, RY + 0.042, Z0 + 0.056)], 0.0042, m("bronce"))
+    tube("Room", "back", [(hx, RY - 0.01, Z0 + 0.026), (hx, RY - 0.03, Z0 + 0.058), (hx, RY - 0.058, Z0 + 0.072), (hx, RY - 0.062, Z0 + 0.088), (hx, RY - 0.045, Z0 + 0.096), (hx, RY - 0.032, Z0 + 0.094)], 0.0048, m("bronce"))
+    sphere("Room", "back", 0.007, (hx, RY + 0.042, Z0 + 0.056), m("bronce"))
+    sphere("Room", "back", 0.008, (hx, RY - 0.032, Z0 + 0.094), m("bronce"))
+CT = 1.42 + 0.012  # encima de la columna baja (alto 1.42, frente en Z0 + 0.26)
+LONG = [(RY - 0.058, Z0 + 0.082), (RY - 0.2, Z0 + 0.06), (1.62, Z0 + 0.045), (CT + 0.03, Z0 + 0.04), (CT + 0.004, Z0 + 0.09),
+        (CT, Z0 + 0.2), (CT - 0.012, Z0 + 0.268), (CT - 0.07, Z0 + 0.282), (1.1, Z0 + 0.286), (0.86, Z0 + 0.292)]
+SHORT = LONG[:7] + [(CT - 0.06, Z0 + 0.279), (1.24, Z0 + 0.283)]
+cloth("Room", "back", "capa_colores", HOOKS[0], SHORT, [(0, 0.04), (0.2, 0.15), (1, 0.17)], m("capa_colores"), folds=2.0, amp=0.008)
+cloth("Room", "back", "capa_negra_1", HOOKS[1], LONG[:9], [(0, 0.04), (0.2, 0.15), (1, 0.16)], m("capa_ribete"), folds=2.0, amp=0.009, phase=1.1, push=0.004)
+cloth("Room", "back", "capa_negra_2", HOOKS[2], LONG, [(0, 0.04), (0.2, 0.16), (1, 0.18)], m("capa_ribete"), folds=2.5, amp=0.01, phase=2.3, push=0.008)
 # Letrero de servicios apoyado en el piso (foto 1)
 box("Room", "back", (0.36, 0.48, 0.02), (1.3, 0.24, Z0 + 0.12), m("letrero_servicios"), rot=(-0.18, 0, 0), bevel=0.004)
 
@@ -548,12 +678,15 @@ for k, r, h, kind in products:
 box("Room", "station", (0.2, 0.3, 0.2), (X1 - 0.45, 0.15, Z0 + 0.4), m("parlante"), bevel=0.012)
 cyl("Room", "station", 0.05, 0.006, (X1 - 0.551, 0.13, Z0 + 0.4), m("negro_brillo"), axis="x", verts=16)
 
-# Reloj negro con números dorados (foto 3)
-cyl("Room", "station", 0.16, 0.025, (X1 - 0.013, 2.12, Z0 + 0.75), m("negro_mate"), axis="x", verts=32)
-on_station("Room", "reloj", Z0 + 0.75, 2.12, 0.3, 0.3, m("reloj"), off=0.027)
+# Reloj "The Barber Shop" (foto reloj.jpg): caja negra brillante con bisel redondo y esfera negra con números
+# dorados y el emblema vintage. Las agujas son 3D en la web (src/components/room/Clock.tsx) y marcan la hora real.
+CLY, CLZ, CLR = 2.12, Z0 + 0.75, 0.16
+cyl("Clock", "station", CLR, 0.03, (X1 - 0.015, CLY, CLZ), m("negro_brillo"), axis="x", verts=64, bevel=0.006)
+torus("Clock", "station", CLR - 0.004, 0.0075, (X1 - 0.031, CLY, CLZ), m("negro_brillo"), axis="x")
+disc_x("Clock", "station", "esfera_reloj", X1 - 0.0305, CLY, CLZ, CLR - 0.008, m("reloj"))
 # Espejo largo sin marco (foto 3) + espejo angosto (foto 4)
 MIR1 = (-1.02, 0.7, 0.72, 1.85)  # z0, z1, y0, y1
-MIR2 = (1.12, 1.98, 0.95, 1.5)  # apaisado, a media altura (foto 4)
+MIR2 = (1.52, 1.98, 0.95, 1.5)  # apaisado, a media altura (foto 4)
 for name, (za, zb, ya, yb) in (("espejo_largo", MIR1), ("espejo_angosto", MIR2)):
     box("Room", "station", (0.008, yb - ya + 0.008, zb - za + 0.008), (X1 - 0.006, (ya + yb) / 2, (za + zb) / 2), m("negro_brillo"))
     on_station("Mirror", name, (za + zb) / 2, (ya + yb) / 2, zb - za, yb - ya, m("espejo"), off=0.0115)
@@ -574,20 +707,53 @@ tube("Room", "station", [(X1 - 0.03, acy, AC[1] - 0.02), (X1 - 0.02, acy + 0.02,
 for i, y in enumerate((1.97, 2.055)):
     box("Room", "station", (0.075, 0.06, 1.25), (X1 - 0.05 - i * 0.03, y, -0.18), m("blanco"), bevel=0.02)
     cyl("Lights", "station", 0.016, 1.2, (X1 - 0.07 - i * 0.03, y - 0.03, -0.18), m("led"), axis="z", verts=10)
-# Aro de luz en brazo metálico desde la esquina del fondo (fotos 1, 2)
-tube("Room", "station", [(X1 - 0.02, 1.98, Z0 + 0.24), (X1 - 0.75, 1.98, Z0 + 0.24)], 0.014, m("aluminio"))
-cyl("Lights", "station", 0.19, 0.02, (X1 - 0.92, 1.93, Z0 + 0.24), m("aro"), verts=40, rot=(0.25, 0, 0))
-torus("Room", "station", 0.19, 0.018, (X1 - 0.92, 1.95, Z0 + 0.24), m("blanco"))
-# Columna saliente de piedra con lista de precios, certificado JB, QR y repisa de vidrio (fotos 3, 4)
+# Columna saliente de piedra con la lista de precios (afiche rígido negro y dorado, foto lista-precios-salmo.jpg),
+# a la derecha el estandarte "JB Barber · Salmo 91" colgado de una varilla, debajo la repisa metálica con
+# los frascos de dulces y el paquete de vasos, y el QR "Paga aquí" bajo el televisor.
 PZ0, PZ1 = 0.78, 1.08
 box("Room", "station", (0.2, H, PZ1 - PZ0), (X1 - 0.1, H / 2, (PZ0 + PZ1) / 2), m("pared"), bevel=0.004)
-quad("Wall_Gallery", "station", "lista_precios", [(X1 - 0.205, 1.22, PZ0 + 0.02), (X1 - 0.205, 1.22, PZ1 - 0.02), (X1 - 0.205, 1.62, PZ1 - 0.02), (X1 - 0.205, 1.62, PZ0 + 0.02)], m("lista-precios"))
-on_station("Wall_Gallery", "certificado", 1.25, 1.74, 0.27, 0.24, m("certificado"))
+PXF, PC = X1 - 0.2, (PZ0 + PZ1) / 2  # cara de la columna (mira a −x)
+PW, PH, PY = 0.27, 0.367, 1.46
+box("Wall_Gallery", "station", (0.006, PH, PW), (PXF - 0.003, PY, PC), m("negro_brillo"), bevel=0.0015)
+quad("Wall_Gallery", "station", "lista_precios", [(PXF - 0.0062, PY - PH / 2, PC - PW / 2), (PXF - 0.0062, PY - PH / 2, PC + PW / 2), (PXF - 0.0062, PY + PH / 2, PC + PW / 2), (PXF - 0.0062, PY + PH / 2, PC - PW / 2)], m("lista-precios"))
+for dz in (-PW / 2 + 0.012, PW / 2 - 0.012):  # tornillos de las esquinas de arriba
+    cyl("Wall_Gallery", "station", 0.004, 0.004, (PXF - 0.0075, PY + PH / 2 - 0.012, PC + dz), m("cromo"), axis="x", verts=10)
+# Toma doble blanca abajo a la izquierda del afiche
+box("Room", "station", (0.012, 0.075, 0.12), (PXF - 0.006, 1.03, PZ0 + 0.08), m("blanco"), bevel=0.003)
+for dz in (-0.03, 0.03):
+    box("Room", "station", (0.004, 0.026, 0.026), (PXF - 0.013, 1.03, PZ0 + 0.08 + dz), mat("toma", "#d9d8d2", rough=0.5))
+    box("Room", "station", (0.002, 0.008, 0.003), (PXF - 0.0155, 1.035, PZ0 + 0.076 + dz), m("negro_mate"))
+    box("Room", "station", (0.002, 0.008, 0.003), (PXF - 0.0155, 1.035, PZ0 + 0.084 + dz), m("negro_mate"))
+# Estandarte Salmo 91: varilla blanca con tapas azules, cordón azul a un clavo, hoja con la punta despegada
+BZ, BW, BH, BTOP = 1.205, 0.22, 0.3, 1.88
+sheet_station("Wall_Gallery", "salmo_91", BZ, BTOP - BH / 2, BW, BH, m("salmo"), X1 - 0.014, curl=0.02)
+cyl("Wall_Gallery", "station", 0.0065, BW + 0.035, (X1 - 0.016, BTOP + 0.004, BZ), m("blanco"), axis="z", verts=12)
+for s_ in (-1, 1):
+    cyl("Wall_Gallery", "station", 0.0085, 0.016, (X1 - 0.016, BTOP + 0.004, BZ + s_ * (BW / 2 + 0.024)), m("azul"), axis="z", verts=12)
+tube("Wall_Gallery", "station", [(X1 - 0.016, BTOP + 0.01, BZ - BW / 2 - 0.01), (X1 - 0.012, BTOP + 0.075, BZ), (X1 - 0.016, BTOP + 0.01, BZ + BW / 2 + 0.01)], 0.0018, m("azul"))
+cyl("Wall_Gallery", "station", 0.003, 0.02, (X1 - 0.01, BTOP + 0.075, BZ), m("cromo"), axis="x", verts=8)
 on_station("Wall_Gallery", "qr", 1.52, 1.68, 0.16, 0.16, m("qr-paga"))
-box("Room", "station", (0.16, 0.012, 0.32), (X1 - 0.08, 1.56, 1.27), m("vidrio"))
-cyl("Room", "station", 0.032, 0.2, (X1 - 0.09, 1.666, 1.34), m("morado"), verts=14)  # spray morado (fotos 2, 4)
-cyl("Room", "station", 0.016, 0.04, (X1 - 0.09, 1.786, 1.34), m("blanco"), verts=10)
-cyl("Room", "station", 0.045, 0.09, (X1 - 0.08, 1.611, 1.19), m("vidrio"), verts=16)
+# Repisa de acero con soportes en L
+SHY, SHZ0, SHZ1, SHD = 1.37, 1.1, 1.48, 0.15
+box("Room", "station", (SHD, 0.012, SHZ1 - SHZ0), (X1 - SHD / 2, SHY, (SHZ0 + SHZ1) / 2), m("acero"), bevel=0.002)
+box("Room", "station", (0.004, 0.024, SHZ1 - SHZ0), (X1 - SHD + 0.002, SHY - 0.012, (SHZ0 + SHZ1) / 2), m("acero"))
+for zb in (SHZ0 + 0.07, SHZ1 - 0.07):
+    box("Room", "station", (0.11, 0.01, 0.022), (X1 - 0.055, SHY - 0.012, zb), m("acero"))
+    box("Room", "station", (0.008, 0.09, 0.022), (X1 - 0.004, SHY - 0.05, zb), m("acero"))
+# Frascos herméticos de vidrio con dulces (Big Ben y Choco Break), empaque rojo y gancho metálico
+FY = SHY + 0.006
+for zc, candy in ((SHZ0 + 0.075, "dulces_bigben"), (SHZ0 + 0.2, "dulces_choco")):
+    fx = X1 - 0.075
+    cyl("Room", "station", 0.05, 0.12, (fx, FY + 0.062, zc), m(candy), verts=24)
+    cyl("Glass", "station", 0.056, 0.15, (fx, FY + 0.075, zc), m("vidrio_frasco"), verts=32, bevel=0.012)
+    cyl("Glass", "station", 0.052, 0.028, (fx, FY + 0.164, zc), m("vidrio_frasco"), verts=32, bevel=0.01)
+    torus("Room", "station", 0.051, 0.004, (fx, FY + 0.151, zc), m("caucho_rojo"))
+    box("Room", "station", (0.006, 0.05, 0.022), (fx - 0.058, FY + 0.145, zc), m("cromo"), bevel=0.002)
+    tube("Room", "station", [(fx - 0.06, FY + 0.17, zc - 0.009), (fx - 0.03, FY + 0.18, zc - 0.009)], 0.0018, m("cromo"))
+    tube("Room", "station", [(fx - 0.06, FY + 0.17, zc + 0.009), (fx - 0.03, FY + 0.18, zc + 0.009)], 0.0018, m("cromo"))
+# Paquete de vasos plásticos (50 unidades)
+cyl("Room", "station", 0.034, 0.2, (X1 - 0.07, FY + 0.1, SHZ1 - 0.05), m("blanco"), r2=0.03, verts=18)
+cyl("Glass", "station", 0.04, 0.22, (X1 - 0.07, FY + 0.11, SHZ1 - 0.05), m("vidrio_frasco"), verts=18)
 # Televisor plano grande, alto, en la esquina con la calle (fotos 3, 4)
 TVZ, TVY, TVW, TVH = 1.8, 2.04, 0.92, 0.53
 box("TV", "station", (0.05, TVH + 0.02, TVW + 0.02), (X1 - 0.075, TVY, TVZ), m("tv"), bevel=0.006)
@@ -601,7 +767,6 @@ cyl("Room", "station", 0.035, 0.2, (X1 - 0.36, 0.54, 1.9), mat("botella_agua", "
 cyl("Room", "station", 0.02, 0.025, (X1 - 0.36, 0.653, 1.9), m("verde"), verts=10)
 box("Room", "station", (0.3, 0.46, 0.26), (X1 - 0.2, 0.23, 1.45), m("negro_mate"), bevel=0.03)
 box("Room", "station", (0.32, 0.04, 0.28), (X1 - 0.2, 0.48, 1.45), m("negro_brillo"), bevel=0.015)
-tube("Room", "station", [(X1 - 0.01, 0.3, 1.62), (X1 - 0.01, 1.3, 1.62), (X1 - 0.02, 1.3, 1.5)], 0.005, m("blanco"))  # cable
 # Banco alto negro junto al mueble (foto 4)
 cyl("Room", None, 0.16, 0.08, (X1 - 0.62, 0.72, 1.55), m("negro_brillo"), verts=24, bevel=0.02)
 cyl("Room", None, 0.025, 0.66, (X1 - 0.62, 0.36, 1.55), m("cromo"), verts=12)
@@ -759,7 +924,7 @@ FINAL = {}
 keys = {}
 for o, g, w in PARTS:
     keys.setdefault((g, w), []).append(o)
-NAMED = {"Chair", "Counter", "Mirror", "TV", "TV_Screen", "Door", "Wall_Gallery", "Window", "Entrance"}
+NAMED = {"Chair", "Counter", "Mirror", "TV", "TV_Screen", "Door", "Wall_Gallery", "Window", "Entrance", "Clock", "Glass"}
 for (g, w), objs in keys.items():
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs:
@@ -773,7 +938,7 @@ for (g, w), objs in keys.items():
     o["wall"] = w or ""
     FINAL[name] = o
 
-UNBAKED = {"Mirror", "TV_Screen", "Window", "Lights", "FairyLights"}
+UNBAKED = {"Mirror", "TV_Screen", "Window", "Lights", "FairyLights", "Glass"}
 for name, o in FINAL.items():
     base = name.split("_")[0] if name.startswith(("Lights", "FairyLights")) else name
     o["baked"] = 0 if (base in UNBAKED or name in UNBAKED) else 1
@@ -807,14 +972,17 @@ bg.inputs["Color"].default_value = (0.04, 0.04, 0.045, 1)
 
 scene.render.engine = "CYCLES"
 prefs = bpy.context.preferences.addons["cycles"].preferences
-try:
-    prefs.compute_device_type = "METAL"
-    prefs.get_devices()
-    for d in prefs.devices:
-        d.use = True
-    scene.cycles.device = "GPU"
-except TypeError:
-    pass
+for kind in ("METAL", "OPTIX", "CUDA", "HIP", "ONEAPI"):
+    try:
+        prefs.compute_device_type = kind
+        prefs.get_devices()
+        if any(d.type != "CPU" for d in prefs.devices):
+            for d in prefs.devices:
+                d.use = True
+            scene.cycles.device = "GPU"
+            break
+    except TypeError:
+        continue
 scene.view_settings.view_transform = "AgX"
 scene.cycles.use_denoising = True
 
@@ -863,6 +1031,18 @@ HOTSPOTS = {
     "counter": (UX - 0.12, 1.2, CZ),
     "door": (DX, 1.2, Z0 + 0.06),
 }
+
+if ONLY_DETAIL:
+    show_walls({"back", "station", "sofa", "front", "ceiling"})
+    S = 32
+    c = make_cam("d1", (X1 - 0.75, 2.05, Z0 + 0.75), (X1 - 0.03, 2.12, Z0 + 0.75), 40)
+    render(c, 800, 800, os.path.join(OUT, "detalle-reloj.png"), S)
+    c = make_cam("d2", (X1 - 1.5, 1.55, 1.25), (X1 - 0.1, 1.5, 1.2), 42)
+    render(c, 1000, 900, os.path.join(OUT, "detalle-precios.png"), S)
+    c = make_cam("d3", (RX - 0.1, 1.6, Z0 + 1.7), (RX, 1.6, Z0 + 0.1), 50)
+    render(c, 800, 1000, os.path.join(OUT, "detalle-perchero.png"), S)
+    print("DETALLE LISTO")
+    sys.exit(0)
 
 if ONLY_VIEWS:
     S = 24 if FAST else 64

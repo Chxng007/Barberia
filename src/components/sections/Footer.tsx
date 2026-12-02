@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { business } from "@/data/business";
 import { whatsappUrl } from "@/lib/whatsapp";
+import { fullAddress, directionsUrl } from "@/lib/maps";
 import { HoursTable } from "@/components/ui/HoursTable";
 
 export function Footer() {
@@ -11,7 +12,7 @@ export function Footer() {
   ].filter((s): s is { label: string; href: string } => Boolean(s));
 
   return (
-    <footer className="border-line bg-surface/40 mt-16 border-t pb-28">
+    <footer className="glass mt-16 border-x-0 border-b-0 pb-28">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-8 md:grid-cols-3">
         <div>
           <Image
@@ -21,7 +22,8 @@ export function Footer() {
             height={96}
             className="size-24 rounded-full"
           />
-          <p className="font-display mt-3 text-xl">{business.name}</p>
+          <p className="font-display chrome-text mt-3 text-2xl">{business.name}</p>
+          <p className="text-muted mt-1 text-sm">Más que un corte, es tu estilo.</p>
         </div>
         <div>
           <h2 className="font-semibold">Contacto</h2>
@@ -33,7 +35,12 @@ export function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                WhatsApp
+                WhatsApp +57 304 436 2476 (consultas)
+              </a>
+            </li>
+            <li>
+              <a className="hover:text-accent" href={directionsUrl()} target="_blank" rel="noopener noreferrer">
+                {fullAddress}
               </a>
             </li>
             {socials.map((s) => (

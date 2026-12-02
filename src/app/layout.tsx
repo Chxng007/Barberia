@@ -12,7 +12,7 @@ const display = Cinzel({
 const sans = Inter({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
 
 const title = `${business.name} · ${business.brand}`;
-const description = `Entra a la sala de ${business.name} en 3D, mira los cortes, pon la música y agenda tu turno por WhatsApp.`;
+const description = `Barbería en Villa Olímpica, Cartagena. Entra a la sala de ${business.name} en 3D, mira los cortes y agenda tu cita en línea.`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0e0e0e",
+  themeColor: "#050505",
   colorScheme: "dark",
   width: "device-width",
   initialScale: 1,
@@ -46,6 +46,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <a href="#contenido" className="skip-link">
           Saltar al contenido
         </a>
+        <div className="ambient" aria-hidden="true" />
+        <div className="grain" aria-hidden="true" />
         {children}
       </body>
     </html>

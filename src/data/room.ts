@@ -53,8 +53,8 @@ export const hotspots: HotspotDef[] = [
     object: "TV_Screen",
     label: "Música",
     description: "El televisor: pon la música de la barbería",
-    position: [1.56, 1.96, 1.86],
-    view: { target: [1.45, 1.75, 1.86], zoom: 2.3 },
+    position: [1.55, 2.04, 1.8],
+    view: { target: [1.42, 1.88, 1.8], zoom: 2.3 },
   },
   {
     id: "gallery",

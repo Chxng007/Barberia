@@ -103,8 +103,6 @@ const CROPS = {
   "afiche-placa-verde": ["sala-sofa-luz-hexagonal", 748, 656, 56, 42],
   "afiche-barberia": ["sala-sofa-luz-hexagonal", 802, 605, 88, 108],
   "afiche-jb-chico": ["sala-sofa-luz-hexagonal", 652, 703, 48, 60],
-  "lista-precios": ["sala-puerta-negra-silla", 1040, 342, 92, 102],
-  certificado: ["sala-puerta-negra-silla", 1133, 306, 84, 74],
   "qr-paga": ["sala-puerta-negra-silla", 1222, 343, 58, 58],
   "vista-ventana": ["sala-entrada-ventana-televisor", 752, 458, 182, 215],
 };
@@ -117,7 +115,7 @@ for (const [name, [file, left, top, width, height]] of Object.entries(CROPS)) {
     .toFile(`${TEX}/${name}.jpg`);
 }
 
-// 8. Cuero capitoneado (rombos) de la silla, mármol gris de las sillas de espera y reloj.
+// 8. Cuero capitoneado (rombos) de la silla y mármol gris de las sillas de espera.
 const quilt = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
   <rect width="256" height="256" fill="#151515"/>
   <g stroke="#060606" stroke-width="5"><path d="M0 0 L256 256 M-128 0 L128 256 M128 0 L384 256 M256 0 L0 256 M384 0 L128 256 M128 0 L-128 256"/></g>
@@ -128,15 +126,7 @@ const marble = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"
   <feColorMatrix values="0 0 0 0 0.85  0 0 0 0 0.85  0 0 0 0 0.84  0 0 0 -2.6 1.3"/></filter>
   <rect width="256" height="256" fill="#2a2a2a"/><rect width="256" height="256" filter="url(#m)" opacity="0.55"/></svg>`;
 await sharp(Buffer.from(marble)).png().toFile(`${TEX}/asiento-marmol.png`);
-const ticks = Array.from({ length: 12 }, (_, i) => {
-  const a = (i / 12) * Math.PI * 2;
-  return `<text x="${128 + Math.sin(a) * 92}" y="${136 - Math.cos(a) * 92}" font-family="Georgia" font-size="22" fill="#c9a24a" text-anchor="middle">${i === 0 ? 12 : i}</text>`;
-}).join("");
-const clock = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
-  <rect width="256" height="256" fill="#000"/><circle cx="128" cy="128" r="124" fill="#141414" stroke="#2b2b2b" stroke-width="6"/>${ticks}
-  <line x1="128" y1="128" x2="80" y2="96" stroke="#c9a24a" stroke-width="7" stroke-linecap="round"/>
-  <line x1="128" y1="128" x2="176" y2="60" stroke="#c9a24a" stroke-width="5" stroke-linecap="round"/><circle cx="128" cy="128" r="7" fill="#c9a24a"/></svg>`;
-await sharp(Buffer.from(clock)).png().toFile(`${TEX}/reloj.png`);
+// El reloj, la lista de precios y el estandarte se hacen en scripts/detalles.mjs (fotos de cerca).
 // Caja de regalo navideña de la repisa (foto 1)
 const gift = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="256"><rect width="128" height="256" fill="#5b4126"/>
   <rect x="10" y="20" width="108" height="216" fill="#e8e2d4"/><polygon points="64,50 30,190 98,190" fill="#2f5a34"/><rect x="58" y="190" width="12" height="20" fill="#6b3d1f"/>

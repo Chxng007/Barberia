@@ -44,7 +44,7 @@ export function Header() {
     <header
       className={clsx(
         "fixed inset-x-0 top-0 z-40 transition-colors duration-300",
-        scrolled || open ? "border-line bg-bg/90 border-b backdrop-blur" : "bg-transparent",
+        scrolled || open ? "glass border-x-0 border-t-0" : "bg-transparent",
       )}
     >
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-8">
@@ -54,7 +54,7 @@ export function Header() {
           aria-label={`${business.name}, inicio`}
         >
           <Image src="/marca/logo.webp" alt="" width={40} height={40} className="size-10 rounded-full" />
-          <span className="font-display text-ink text-lg">JB</span>
+          <span className="font-display chrome-text text-lg">JB Barber Shop</span>
         </a>
         <nav aria-label="Principal" className="hidden md:block">
           <ul className="text-muted flex items-center gap-6 text-sm">
@@ -69,7 +69,7 @@ export function Header() {
         </nav>
         <div className="flex items-center gap-2">
           <button type="button" className="btn btn-primary" onClick={() => openModal({ id: "booking" })}>
-            Agendar
+            Agendar cita
           </button>
           <button
             ref={toggleRef}

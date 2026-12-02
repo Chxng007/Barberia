@@ -1,15 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import { scheduleSource } from "@/data/business";
-import { msUntilMidnight, resolveTimeZone, type ScheduleConfig } from "./schedule";
-
-/** Configuración de la agenda, o null si el horario/duración aún no se publicaron. */
-export function getScheduleConfig(): ScheduleConfig | null {
-  const { hours, slotMinutes, timeZone, leadMinutes } = scheduleSource;
-  if (!hours || !slotMinutes) return null;
-  return { hours, slotMinutes, leadMinutes, timeZone: resolveTimeZone(timeZone) };
-}
+import { msUntilMidnight } from "./schedule";
 
 // Reloj compartido: avisa cada minuto y justo a la medianoche del negocio (la agenda se reinicia sola).
 let snapshot: Date | null = null;
@@ -54,13 +46,13 @@ function subscribe(listener: () => void) {
 const getSnapshot = () => snapshot ?? (snapshot = new Date());
 const getServerSnapshot = () => null;
 
-/** Hora actual (null durante el render del servidor). */
 function setClockZone(timeZone: string | null) {
   if (!timeZone || clockZone === timeZone) return;
   clockZone = timeZone;
   if (listeners.size > 0) scheduleMidnight();
 }
 
+/** Hora actual (null durante el render del servidor). */
 export function useNow(timeZone: string | null): Date | null {
   useEffect(() => setClockZone(timeZone), [timeZone]);
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);

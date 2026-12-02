@@ -1,32 +1,30 @@
 import type { WeeklyHours } from "@/lib/schedule";
 
-/**
- * Datos del negocio. Todo lo que está vacío es `TODO:` y debe completarlo el dueño.
- * Nada de esto se inventa: lo que no se ha confirmado se deja vacío y la página muestra un texto neutro.
- */
+/** Zona horaria del negocio (Cartagena de Indias, Colombia: UTC−5 todo el año). */
+export const TIME_ZONE = "America/Bogota";
+
 export interface Business {
   /** Nombre comercial (leído del letrero de la barbería). */
   name: string;
   /** Marca/apodo del barbero tal como aparece en el letrero. */
   brand: string;
-  /** Nombre real del barbero. */
+  /** Nombre del barbero que se muestra en la sección "El barbero". */
   barberName: string;
-  /** Historia del barbero (años, estilo, de dónde viene). Párrafos. */
+  /** Historia del barbero. Párrafos. */
   barberStory: string[];
-  /** Especialidades confirmadas. */
+  /** Lo que más pide la gente (chips bajo la historia). */
   specialties: string[];
-  /** WhatsApp con indicativo, sin "+" ni espacios (ej. 573001234567). */
+  /** WhatsApp con indicativo, sin "+" ni espacios. Solo para consultas: las citas se agendan en la página. */
   whatsapp: string;
   address: string;
+  neighborhood: string;
   city: string;
-  /** Zona horaria IANA (ej. America/Bogota). Vacía → se usa la del visitante. */
   timeZone: string;
-  /** Horario por día (0 = domingo). `null` = cerrado. Vacío = horario sin publicar. */
-  hours: WeeklyHours | null;
-  /** Duración de cada turno en minutos. */
-  slotMinutes: number | null;
-  /** Margen mínimo antes de un turno, en minutos. */
-  leadMinutes: number;
+  /**
+   * Horario por defecto (0 = domingo, `null` = cerrado). El barbero lo cambia desde su panel
+   * (/barbero/<ADMIN_KEY>); este valor solo se usa mientras no haya guardado uno.
+   */
+  hours: WeeklyHours;
   instagram: string;
   tiktok: string;
   /** URL de Google Maps (opcional; si está vacía se arma con la dirección). */
@@ -36,29 +34,19 @@ export interface Business {
 export const business: Business = {
   name: "JB Barber Shop",
   brand: "Jhanky Barber",
-  barberName: "", // TODO: nombre del barbero
-  barberStory: [], // TODO: historia del barbero (años de experiencia, estilo, de dónde viene)
-  specialties: [], // TODO: especialidades confirmadas (ej. "Fade", "Barba")
-  // TODO: WhatsApp. En una foto de la pared parece leerse "304 436 2476", pero no está confirmado.
-  whatsapp: "",
-  address: "", // TODO: dirección
-  city: "", // TODO: ciudad
-  timeZone: "", // TODO: zona horaria, ej. "America/Bogota"
-  hours: null, // TODO: horario, ej. { 0: null, 1: { open: "09:00", close: "20:00" }, … }
-  slotMinutes: null, // TODO: duración del turno en minutos, ej. 40
-  leadMinutes: 30,
-  instagram: "", // TODO: usuario de Instagram (sin @)
-  tiktok: "", // TODO: usuario de TikTok (sin @)
-  mapsUrl: "",
-};
-
-/**
- * Horario de demostración, SOLO para pruebas y vista previa (NEXT_PUBLIC_DEMO_SCHEDULE=1).
- * Nunca se usa en producción si esa variable no está definida, y la página lo avisa.
- */
-const demoSchedule: Pick<Business, "hours" | "slotMinutes" | "timeZone"> = {
-  timeZone: "America/Bogota",
-  slotMinutes: 40,
+  barberName: "Jhanky Barber",
+  barberStory: [
+    "Para Jhanky, motilar nunca fue solo pasar la máquina. Desde la primera vez que tuvo una en la mano entendió que un corte no termina cuando se apaga la máquina, sino cuando el cliente se mira al espejo, se pasa la mano por la cabeza y sonríe.",
+    "Por eso cada turno empieza con una conversación: cómo te gusta, qué te incomoda, para dónde vas después. Luego vienen el degradado bien difuminado, la línea limpia y la barba en su punto. Y al final, la pregunta de siempre: «¿Cómo te sientes?». Si la respuesta no es «brutal», se sigue trabajando.",
+    "En JB Barber Shop no se atiende con afán. Aquí la música suena, la silla es tuya el tiempo que haga falta y la idea es que salgas renovado… y que vuelvas porque te sentiste en casa.",
+  ],
+  specialties: ["Fade y degradados", "Perfilado de barba", "Diseños y líneas", "Colorimetría", "Cortes para niños"],
+  whatsapp: "573044362476",
+  address: "Olaya Herrera #53-81",
+  neighborhood: "Villa Olímpica",
+  city: "Cartagena de Indias, Bolívar",
+  timeZone: TIME_ZONE,
+  // TODO: confirmar con el barbero; también se puede cambiar desde el panel sin tocar el código.
   hours: {
     0: null,
     1: { open: "09:00", close: "20:00" },
@@ -68,13 +56,10 @@ const demoSchedule: Pick<Business, "hours" | "slotMinutes" | "timeZone"> = {
     5: { open: "09:00", close: "20:00" },
     6: { open: "09:00", close: "20:00" },
   },
+  instagram: "", // TODO: usuario de Instagram (sin @)
+  tiktok: "", // TODO: usuario de TikTok (sin @)
+  mapsUrl: "",
 };
-
-export const isDemoSchedule = process.env.NEXT_PUBLIC_DEMO_SCHEDULE === "1" && business.hours === null;
-
-/** Configuración efectiva de la agenda (la real o, en modo demo, la de demostración). */
-export const scheduleSource: Pick<Business, "hours" | "slotMinutes" | "timeZone" | "leadMinutes"> =
-  isDemoSchedule ? { ...demoSchedule, leadMinutes: business.leadMinutes } : business;
 
 /** Dominio público: NEXT_PUBLIC_SITE_URL, o el dominio de producción que Vercel entrega al compilar. */
 export const siteUrl = (

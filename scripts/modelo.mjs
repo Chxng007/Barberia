@@ -38,7 +38,7 @@ execFileSync(
     "--prune-attributes",
     "false",
   ],
-  { stdio: "inherit" },
+  { stdio: "inherit", shell: process.platform === "win32" },
 );
 
 // 2. Lightmap y panorama de reflejos.

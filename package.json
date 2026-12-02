@@ -10,10 +10,10 @@
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "test": "playwright test",
-    "test:unit": "node --test --experimental-strip-types tests/unit/",
+    "test:unit": "playwright test --project=unit",
     "paleta": "node scripts/paleta.mjs",
-    "texturas": "node scripts/texturas.mjs",
-    "modelo:blender": "/Applications/Blender.app/Contents/MacOS/Blender -b -P modelo/barberia.py",
+    "texturas": "node scripts/texturas.mjs && node scripts/detalles.mjs",
+    "modelo:blender": "blender -b -P modelo/barberia.py",
     "modelo": "node scripts/modelo.mjs",
     "check": "npm run lint && npm run typecheck && npm run build"
   },

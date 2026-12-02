@@ -104,13 +104,13 @@ export function RoomSection() {
 
       {/* Capa de texto y acciones */}
       <div className="from-bg/90 via-bg/50 pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b to-transparent px-4 pt-24 pb-16 sm:px-8">
-        <p className="text-accent text-sm tracking-[0.3em] uppercase">{business.brand}</p>
-        <h1 id="sala-titulo" className="font-display text-ink text-4xl sm:text-6xl">
+        <p className="eyebrow">{business.brand} · Villa Olímpica, Cartagena</p>
+        <h1 id="sala-titulo" className="font-display chrome-text text-5xl leading-none sm:text-7xl">
           {business.name}
         </h1>
-        <p className="text-muted mt-2 max-w-md text-sm sm:text-base">
-          Entra a la sala. Toca la silla para agendar, el televisor para la música o la pared para ver los
-          cortes.
+        <p className="mt-3 max-w-md text-sm text-white/70 sm:text-base">
+          Entra a la sala. Toca los círculos de luz: el de la silla agenda tu cita, el del televisor pone la
+          música y el del espejo muestra los cortes.
         </p>
         <div className="pointer-events-auto mt-3">
           <OpenStatus />

@@ -23,10 +23,6 @@ interface UiState {
   activeHotspot: HotspotId | null;
   setActiveHotspot: (id: HotspotId | null) => void;
 
-  /** Objeto bajo el puntero en la sala 3D (muestra su etiqueta). */
-  hoveredHotspot: HotspotId | null;
-  setHoveredHotspot: (id: HotspotId | null) => void;
-
   /** Modo de la sala: decide dónde vive el reproductor de YouTube. */
   roomMode: "pending" | "3d" | "fallback";
   setRoomMode: (mode: UiState["roomMode"]) => void;
@@ -42,10 +38,6 @@ export const useUi = create<UiState>((set) => ({
 
   activeHotspot: null,
   setActiveHotspot: (activeHotspot) => set({ activeHotspot }),
-
-  hoveredHotspot: null,
-  setHoveredHotspot: (hoveredHotspot) =>
-    set((s) => (s.hoveredHotspot === hoveredHotspot ? s : { hoveredHotspot })),
 
   roomMode: "pending",
   setRoomMode: (roomMode) => set({ roomMode }),

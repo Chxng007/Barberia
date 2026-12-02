@@ -10,7 +10,7 @@ export function WhatsAppIcon({ className }: { className?: string }) {
   );
 }
 
-/** Botón fijo "Escríbenos". */
+/** Botón fijo de WhatsApp: solo para consultas (las citas se agendan en la página). */
 export function WhatsAppButton({ className }: { className?: string }) {
   return (
     <a
@@ -18,13 +18,13 @@ export function WhatsAppButton({ className }: { className?: string }) {
       target="_blank"
       rel="noopener noreferrer"
       className={clsx(
-        "bg-accent text-accent-ink fixed right-4 bottom-4 z-40 inline-flex items-center gap-2 rounded-full px-4 py-3 font-semibold shadow-lg shadow-black/40 transition hover:brightness-110 sm:right-6 sm:bottom-6",
+        "glass fixed right-4 bottom-4 z-40 inline-flex items-center gap-2 rounded-full px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-black/50 transition hover:border-white/50 hover:bg-white/10 sm:right-6 sm:bottom-6",
         className,
       )}
     >
       <WhatsAppIcon className="size-5" />
-      Escríbenos
-      <span className="sr-only">(abre WhatsApp en una pestaña nueva)</span>
+      Consultas
+      <span className="sr-only">por WhatsApp (abre una pestaña nueva)</span>
     </a>
   );
 }

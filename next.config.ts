@@ -14,7 +14,7 @@ const nextConfig: NextConfig = {
     qualities: [75],
   },
   async headers() {
-    return ["/modelos/:path*", "/sala/:path*", "/cortes/:path*", "/marca/:path*", "/og.jpg"].map((source) => ({
+    return ["/modelos/:path*", "/sala/:path*", "/cortes/:path*", "/marca/:path*", "/barbero/:path*", "/og.jpg"].map((source) => ({
       source,
       headers: longCache,
     }));

@@ -1,9 +1,17 @@
 {
-  "lightmapScale": 32.82685089111328,
+  "lightmapScale": 35.62459182739258,
   "lightmapSize": 2048,
   "camera": {
-    "target": [0.15, 1.45, -0.3],
-    "dir": [-1, 0.95, 1.05],
+    "target": [
+      0.15,
+      1.45,
+      -0.3
+    ],
+    "dir": [
+      -1,
+      0.95,
+      1.05
+    ],
     "dist": 14,
     "orthoDesktop": 9.8,
     "orthoMobile": 7,
@@ -65,5 +73,5 @@
       }
     }
   },
-  "version": "a519a07760"
+  "version": "3dd9912db8"
 }

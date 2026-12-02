@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { useGLTF, useTexture } from "@react-three/drei";
-import { useThree, type ThreeEvent } from "@react-three/fiber";
+import { useThree } from "@react-three/fiber";
 import {
   CanvasTexture,
   Color,
@@ -14,25 +14,12 @@ import {
   type Object3D,
   type Texture,
 } from "three";
-import { assetVersion, hotspots, lightmapScale, type HotspotId } from "@/data/room";
-import { useUi } from "@/store/useUi";
-import { runHotspot } from "./actions";
+import { assetVersion, lightmapScale } from "@/data/room";
 import { makeMirror } from "./mirror";
 
 export const MODEL_URL = `/modelos/barberia.glb?v=${assetVersion}`;
 const LIGHTMAP_URL = `/modelos/lightmap.webp?v=${assetVersion}`;
 const ENV_URL = `/modelos/env.webp?v=${assetVersion}`;
-
-const objectToHotspot = new Map<string, HotspotId>(hotspots.map((h) => [h.object, h.id]));
-objectToHotspot.set("TV", "tv");
-
-function findHotspot(object: Object3D | null): HotspotId | null {
-  for (let o = object; o; o = o.parent) {
-    const id = objectToHotspot.get(o.name);
-    if (id) return id;
-  }
-  return null;
-}
 
 function isBaked(object: Object3D): boolean {
   for (let o: Object3D | null = object; o; o = o.parent) {
@@ -47,16 +34,18 @@ function useLogoScreen(logo: Texture) {
   return useMemo(() => {
     const canvas = document.createElement("canvas");
     canvas.width = 640;
-    canvas.height = 384;
+    canvas.height = 368;
     const ctx = canvas.getContext("2d");
     const image = logo.image as HTMLImageElement | ImageBitmap | undefined;
     if (ctx) {
       ctx.fillStyle = "#050505";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      if (image) ctx.drawImage(image, (640 - 300) / 2, (384 - 300) / 2, 300, 300);
+      if (image) ctx.drawImage(image, (640 - 290) / 2, (368 - 290) / 2, 290, 290);
     }
     const texture = new CanvasTexture(canvas);
     texture.colorSpace = SRGBColorSpace;
+    // Las UV del GLB vienen con el origen arriba (glTF): sin esto el logo sale de cabeza.
+    texture.flipY = false;
     return new MeshBasicMaterial({ map: texture, toneMapped: false });
   }, [logo]);
 }
@@ -97,6 +86,15 @@ export function RoomModel({ onLoaded, screenOn }: { onLoaded: (root: Object3D) =
       } else if (material.metalness > 0.9) {
         material.envMapIntensity = 1;
       }
+      if (material.name === "vidrio_frasco") {
+        // Frascos y paquete de vasos: vidrio claro que deja ver los dulces.
+        material.transparent = true;
+        material.opacity = 0.16;
+        material.depthWrite = false;
+        material.roughness = 0.04;
+        material.envMapIntensity = 1.6;
+        o.renderOrder = 1;
+      }
       if (material.name === "logo") {
         material.alphaTest = 0.5;
         material.transparent = false;
@@ -119,24 +117,8 @@ export function RoomModel({ onLoaded, screenOn }: { onLoaded: (root: Object3D) =
     invalidate();
   }, [screenMaterial, screenOn, invalidate]);
 
-  const onClick = (e: ThreeEvent<MouseEvent>) => {
-    const id = findHotspot(e.object);
-    if (!id) return;
-    e.stopPropagation();
-    runHotspot(id);
-  };
-  const setHovered = useUi((s) => s.setHoveredHotspot);
-  const onOver = (e: ThreeEvent<PointerEvent>) => {
-    const id = findHotspot(e.object);
-    document.body.style.cursor = id ? "pointer" : "";
-    setHovered(id);
-  };
-  const onOut = () => {
-    document.body.style.cursor = "";
-    setHovered(null);
-  };
-
-  return <primitive object={gltfScene} onClick={onClick} onPointerMove={onOver} onPointerOut={onOut} />;
+  // La sala no reacciona al tocar los objetos: solo los botones (HotspotButton) ejecutan acciones.
+  return <primitive object={gltfScene} />;
 }
 
 useGLTF.preload(MODEL_URL, false, true);
