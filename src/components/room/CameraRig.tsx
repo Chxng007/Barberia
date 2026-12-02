@@ -80,7 +80,15 @@ export function CameraRig({ mobile }: { mobile: boolean }) {
   useEffect(() => {
     fitRef.current = fit;
     homeRef.current = home;
-    if (useUi.getState().activeHotspot || (tween.current && tween.current.t < 1)) return;
+    if (tween.current && tween.current.t < 1) return;
+    const focused = hotspots.find((x) => x.id === useUi.getState().activeHotspot);
+    if (focused) {
+      // Con un objeto enfocado solo se ajusta el acercamiento al nuevo tamaño.
+      camera.zoom = fit * focused.view.zoom;
+      camera.updateProjectionMatrix();
+      invalidate();
+      return;
+    }
     camera.zoom = fit;
     camera.updateProjectionMatrix();
     const c = controls.current;

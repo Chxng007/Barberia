@@ -15,32 +15,32 @@
     "dist": 14,
     "orthoDesktop": 9.8,
     "orthoMobile": 7,
-    "shiftDesktop": -0.07
+    "shiftDesktop": 0
   },
   "hotspots": {
     "desktop": {
       "chair": {
-        "left": 58.15,
+        "left": 51.15,
         "top": 52.6,
         "visible": true
       },
       "tv": {
-        "left": 82.2,
+        "left": 75.2,
         "top": 46.5,
         "visible": true
       },
       "gallery": {
-        "left": 68.99,
+        "left": 61.99,
         "top": 42.45,
         "visible": true
       },
       "counter": {
-        "left": 57.91,
+        "left": 50.91,
         "top": 37.57,
         "visible": true
       },
       "door": {
-        "left": 35.37,
+        "left": 28.37,
         "top": 47.23,
         "visible": true
       }
@@ -73,5 +73,5 @@
       }
     }
   },
-  "version": "3dd9912db8"
+  "version": "211dbf9e77"
 }

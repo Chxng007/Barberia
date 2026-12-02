@@ -1023,7 +1023,7 @@ CAM_TARGET = (0.15, 1.45, -0.3)
 CAM_DIR = (-1.0, 0.95, 1.05)
 CAM_DIST = 14.0
 ORTHO_DESKTOP, ORTHO_MOBILE = 9.8, 7.0  # ancho visible en metros (póster 16:9 y 9:16)
-SHIFT_DESKTOP = -0.07  # corre el diorama a la derecha para dejar espacio al título
+SHIFT_DESKTOP = 0.0  # diorama centrado (el título va encima, con su sombra)
 HOTSPOTS = {
     "chair": (CHX, 1.1, CHZ),
     "tv": (X1 - 0.09, TVY, TVZ),

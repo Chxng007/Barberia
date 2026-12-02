@@ -4,6 +4,7 @@ import { createBooking, type BookingInput } from "@/lib/bookings";
 import { isAdminRequest, unauthorized } from "@/lib/admin";
 import { getStore } from "@/lib/store";
 import { apiError, noStore } from "@/lib/api";
+import { notifyQueue } from "@/lib/push";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +43,11 @@ const STATUSES: BookingStatus[] = ["confirmada", "completada", "no-asistio", "ca
 export async function PATCH(req: Request) {
   if (!isAdminRequest(req)) return unauthorized();
   try {
-    const { fecha, id, estado } = (await req.json()) as { fecha?: string; id?: string; estado?: BookingStatus };
+    const { fecha, id, estado } = (await req.json()) as {
+      fecha?: string;
+      id?: string;
+      estado?: BookingStatus;
+    };
     if (!isDateKey(fecha) || !id || !estado || !STATUSES.includes(estado))
       return Response.json({ error: "Datos inválidos" }, { status: 400 });
     const store = getStore();
@@ -59,6 +64,8 @@ export async function PATCH(req: Request) {
       return Response.json({ ok: true });
     }
     await store.update({ ...b, status: estado }, !ACTIVE.includes(estado));
+    // La fila avanzó: avisa a quien ahora va de primero o de segundo.
+    await notifyQueue(fecha);
     return Response.json({ ok: true });
   } catch (e) {
     return apiError(e);
@@ -75,6 +82,7 @@ export async function DELETE(req: NextRequest) {
     const store = getStore();
     const b = await store.get(fecha, id);
     if (b) await store.remove(b);
+    await notifyQueue(fecha);
     return Response.json({ ok: true });
   } catch (e) {
     return apiError(e);

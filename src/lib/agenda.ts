@@ -39,6 +39,8 @@ export interface Booking {
   cells: string[];
   createdAt: string;
   source: "web" | "barbero";
+  /** Avisos de turno ya enviados al cliente (para no repetirlos). */
+  avisos?: { uno?: boolean; ya?: boolean };
 }
 
 /** Estados que ocupan la silla (los demás liberan las celdas). */
@@ -148,15 +150,22 @@ export function timesFor(
 }
 
 export function formatDayLong(key: string, timeZone: string): string {
-  return new Intl.DateTimeFormat("es-CO", { weekday: "long", day: "numeric", month: "long", timeZone }).format(
-    instantOf(key, "12:00", timeZone),
-  );
+  return new Intl.DateTimeFormat("es-CO", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone,
+  }).format(instantOf(key, "12:00", timeZone));
 }
 
 export function formatDayShort(key: string, timeZone: string) {
   const d = instantOf(key, "12:00", timeZone);
   const f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("es-CO", { ...o, timeZone }).format(d);
-  return { weekday: f({ weekday: "short" }).replace(".", ""), day: f({ day: "numeric" }), month: f({ month: "short" }).replace(".", "") };
+  return {
+    weekday: f({ weekday: "short" }).replace(".", ""),
+    day: f({ day: "numeric" }),
+    month: f({ month: "short" }).replace(".", ""),
+  };
 }
 
 export function timeLabel(key: string, time: string, timeZone: string): string {
@@ -183,4 +192,48 @@ export function configError(c: AgendaConfig): string | null {
   }
   if (!c.closedDates.every(isDateKey)) return "Hay una fecha cerrada inválida.";
   return null;
+}
+
+/** Días que se guardan las citas después de su fecha; luego la base de datos las borra sola. */
+export const RETENTION_DAYS = 30;
+
+/** Segundos Unix en que se borra todo lo de un día (fin del día + RETENTION_DAYS). */
+export function expiresAt(key: string, timeZone: string): number {
+  return Math.floor(instantOf(addDays(key, RETENTION_DAYS + 1), "00:00", timeZone).getTime() / 1000);
+}
+
+/**
+ * Una cita sin marcar cuya hora de fin pasó hace más de este margen se da por atendida
+ * (si el barbero olvida marcarla, no frena la fila de los demás).
+ */
+const STALE_MINUTES = 60;
+
+/** Fila del día: citas por atender (confirmadas), en orden de hora. */
+export function queueOf(list: Booking[], now: Date, timeZone: string): Booking[] {
+  return list
+    .filter((b) => b.status === "confirmada" && b.serviceId !== "bloqueo")
+    .filter(
+      (b) =>
+        instantOf(b.date, b.time, timeZone).getTime() + (b.minutes + STALE_MINUTES) * 60_000 > now.getTime(),
+    )
+    .sort((a, b) => a.time.localeCompare(b.time));
+}
+
+export type TurnoState =
+  | { kind: "en-fila"; ahead: number }
+  | { kind: "otro-dia" }
+  | { kind: "atendida" }
+  | { kind: "cancelada" }
+  | { kind: "pasada" };
+
+/** Cuántos turnos faltan antes del de `b` (solo el día de la cita). */
+export function turnoState(b: Booking, list: Booking[], now: Date, timeZone: string): TurnoState {
+  if (b.status === "cancelada") return { kind: "cancelada" };
+  if (b.status === "completada") return { kind: "atendida" };
+  if (b.status !== "confirmada") return { kind: "pasada" };
+  const today = dateKey(now, timeZone);
+  if (b.date > today) return { kind: "otro-dia" };
+  const queue = queueOf(list, now, timeZone);
+  const ahead = queue.findIndex((x) => x.id === b.id);
+  return ahead < 0 ? { kind: "pasada" } : { kind: "en-fila", ahead };
 }

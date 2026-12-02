@@ -4,11 +4,13 @@
  * - Desarrollo sin esas variables: archivo .data/agenda.json.
  * Reservar es atómico: cada celda de 20 min de la silla se toma con un script Lua (todo o nada),
  * así dos clientes no pueden quedarse con la misma hora.
+ * Todo lo de un día (citas, celdas y avisos) se borra solo RETENTION_DAYS días después.
  */
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { business, TIME_ZONE } from "@/data/business";
-import type { AgendaConfig, Booking } from "./agenda";
+import { addDays, expiresAt, RETENTION_DAYS, type AgendaConfig, type Booking } from "./agenda";
+import { dateKey } from "./schedule";
 
 export const DEFAULT_CONFIG: AgendaConfig = {
   timeZone: TIME_ZONE,
@@ -33,6 +35,10 @@ export interface AgendaStore {
   update(booking: Booking, release: boolean): Promise<void>;
   remove(booking: Booking): Promise<void>;
   get(date: string, id: string): Promise<Booking | null>;
+  /** Suscripción Web Push del cliente para avisarle su turno (JSON de PushSubscription). */
+  savePush(b: Booking, subscription: string): Promise<void>;
+  getPush(date: string, ids: string[]): Promise<Record<string, string>>;
+  removePush(date: string, id: string): Promise<void>;
 }
 
 export class StoreUnavailableError extends Error {}
@@ -40,7 +46,8 @@ export class StoreUnavailableError extends Error {}
 const P = "jb";
 const cellKey = (date: string, cell: string) => `${P}:celda:${date}:${cell}`;
 const dayKey = (date: string) => `${P}:dia:${date}`;
-const CELL_TTL = 60 * 60 * 24 * 120; // las celdas viejas se borran solas a los 120 días
+const pushKey = (date: string) => `${P}:avisos:${date}`;
+const expiry = (date: string) => expiresAt(date, TIME_ZONE);
 
 // ---------------------------------------------------------------- Redis (Upstash REST)
 function redisEnv() {
@@ -54,9 +61,11 @@ for i = 1, #KEYS - 1 do
   if redis.call('EXISTS', KEYS[i]) == 1 then return 0 end
 end
 for i = 1, #KEYS - 1 do
-  redis.call('SET', KEYS[i], ARGV[1], 'EX', tonumber(ARGV[3]))
+  redis.call('SET', KEYS[i], ARGV[1])
+  redis.call('EXPIREAT', KEYS[i], tonumber(ARGV[3]))
 end
 redis.call('HSET', KEYS[#KEYS], ARGV[1], ARGV[2])
+redis.call('EXPIREAT', KEYS[#KEYS], tonumber(ARGV[3]))
 return 1`;
 
 function redisStore(env: { url: string; token: string }): AgendaStore {
@@ -108,22 +117,42 @@ function redisStore(env: { url: string; token: string }): AgendaStore {
     },
     async create(b) {
       const keys = [...b.cells.map((c) => cellKey(b.date, c)), dayKey(b.date)];
-      const r = await one(["EVAL", RESERVE, keys.length, ...keys, b.id, JSON.stringify(b), CELL_TTL]);
+      const r = await one(["EVAL", RESERVE, keys.length, ...keys, b.id, JSON.stringify(b), expiry(b.date)]);
       return Number(r) === 1;
     },
     async update(b, release) {
-      const cmds: (string | number)[][] = [["HSET", dayKey(b.date), b.id, JSON.stringify(b)]];
+      const cmds: (string | number)[][] = [
+        ["HSET", dayKey(b.date), b.id, JSON.stringify(b)],
+        ["EXPIREAT", dayKey(b.date), expiry(b.date)],
+      ];
       if (release && b.cells.length) cmds.push(["DEL", ...b.cells.map((c) => cellKey(b.date, c))]);
       await pipeline(cmds);
     },
     async remove(b) {
-      const cmds: (string | number)[][] = [["HDEL", dayKey(b.date), b.id]];
+      const cmds: (string | number)[][] = [
+        ["HDEL", dayKey(b.date), b.id],
+        ["HDEL", pushKey(b.date), b.id],
+      ];
       if (b.cells.length) cmds.push(["DEL", ...b.cells.map((c) => cellKey(b.date, c))]);
       await pipeline(cmds);
     },
     async get(date, id) {
       const raw = (await one(["HGET", dayKey(date), id])) as string | null;
       return raw ? (JSON.parse(raw) as Booking) : null;
+    },
+    async savePush(b, subscription) {
+      await pipeline([
+        ["HSET", pushKey(b.date), b.id, subscription],
+        ["EXPIREAT", pushKey(b.date), expiry(b.date)],
+      ]);
+    },
+    async getPush(date, ids) {
+      if (!ids.length) return {};
+      const res = (await one(["HMGET", pushKey(date), ...ids])) as (string | null)[];
+      return Object.fromEntries(ids.flatMap((id, i) => (res[i] ? [[id, res[i]]] : [])));
+    },
+    async removePush(date, id) {
+      await one(["HDEL", pushKey(date), id]);
     },
   };
 }
@@ -132,6 +161,7 @@ function redisStore(env: { url: string; token: string }): AgendaStore {
 interface FileData {
   config: AgendaConfig | null;
   days: Record<string, Record<string, Booking>>;
+  push?: Record<string, Record<string, string>>;
 }
 
 function fileStore(): AgendaStore {
@@ -152,6 +182,10 @@ function fileStore(): AgendaStore {
   const locked = <T>(fn: (d: FileData) => Promise<T> | T): Promise<T> => {
     const run = queue.then(async () => {
       const data = await read();
+      // Igual que en Redis: los días más viejos que RETENTION_DAYS se borran.
+      const oldest = addDays(dateKey(new Date(), TIME_ZONE), -RETENTION_DAYS);
+      for (const k of Object.keys(data.days)) if (k < oldest) delete data.days[k];
+      for (const k of Object.keys(data.push ?? {})) if (k < oldest) delete data.push![k];
       const result = await fn(data);
       await write(data);
       return result;
@@ -197,10 +231,23 @@ function fileStore(): AgendaStore {
     remove: (b) =>
       locked((d) => {
         delete d.days[b.date]?.[b.id];
+        delete d.push?.[b.date]?.[b.id];
       }),
     async get(date, id) {
       return (await read()).days[date]?.[id] ?? null;
     },
+    savePush: (b, subscription) =>
+      locked((d) => {
+        ((d.push ??= {})[b.date] ??= {})[b.id] = subscription;
+      }),
+    async getPush(date, ids) {
+      const all = (await read()).push?.[date] ?? {};
+      return Object.fromEntries(ids.flatMap((id) => (all[id] ? [[id, all[id]]] : [])));
+    },
+    removePush: (date, id) =>
+      locked((d) => {
+        delete d.push?.[date]?.[id];
+      }),
   };
 }
 

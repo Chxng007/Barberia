@@ -80,13 +80,19 @@ export function AdminPanel({ adminKey }: { adminKey: string }) {
   const load = useCallback(async () => {
     const t = dateKey(new Date(), config.timeZone);
     try {
-      const data = await api<{ citas: Citas; almacenamiento: string }>(`/api/admin/citas?desde=${t}&dias=${RANGE}`);
+      const data = await api<{ citas: Citas; almacenamiento: string }>(
+        `/api/admin/citas?desde=${t}&dias=${RANGE}`,
+      );
       setToday(t);
       setCitas(data.citas);
       setStorage(data.almacenamiento);
       setError(null);
       // Citas nuevas desde la última carga: se resaltan y se avisa.
-      const ids = new Set(Object.values(data.citas).flat().map((b) => b.id));
+      const ids = new Set(
+        Object.values(data.citas)
+          .flat()
+          .map((b) => b.id),
+      );
       if (known.current) {
         const nuevas = Object.values(data.citas)
           .flat()
@@ -123,14 +129,24 @@ export function AdminPanel({ adminKey }: { adminKey: string }) {
 
   async function setStatus(b: Booking, estado: BookingStatus) {
     try {
-      await api("/api/admin/citas", { method: "PATCH", body: JSON.stringify({ fecha: b.date, id: b.id, estado }) });
+      await api("/api/admin/citas", {
+        method: "PATCH",
+        body: JSON.stringify({ fecha: b.date, id: b.id, estado }),
+      });
       await load();
     } catch (e) {
       setError((e as Error).message);
     }
   }
   async function remove(b: Booking) {
-    if (!window.confirm(b.status === "bloqueo" ? "¿Quitar este bloqueo?" : `¿Borrar la cita de ${b.name}? No se puede deshacer.`)) return;
+    if (
+      !window.confirm(
+        b.status === "bloqueo"
+          ? "¿Quitar este bloqueo?"
+          : `¿Borrar la cita de ${b.name}? No se puede deshacer.`,
+      )
+    )
+      return;
     try {
       await api(`/api/admin/citas?fecha=${b.date}&id=${b.id}`, { method: "DELETE" });
       await load();
@@ -154,10 +170,18 @@ export function AdminPanel({ adminKey }: { adminKey: string }) {
           </button>
         </div>
         <nav className="mx-auto flex max-w-5xl gap-2 px-4 pb-3" aria-label="Secciones del panel">
-          <button type="button" className={clsx("chip", tab === "agenda" && "chip-active")} onClick={() => setTab("agenda")}>
+          <button
+            type="button"
+            className={clsx("chip", tab === "agenda" && "chip-active")}
+            onClick={() => setTab("agenda")}
+          >
             <CalendarDays className="mr-2 size-4" aria-hidden="true" /> Agenda
           </button>
-          <button type="button" className={clsx("chip", tab === "horario" && "chip-active")} onClick={() => setTab("horario")}>
+          <button
+            type="button"
+            className={clsx("chip", tab === "horario" && "chip-active")}
+            onClick={() => setTab("horario")}
+          >
             <Settings className="mr-2 size-4" aria-hidden="true" /> Horario
           </button>
         </nav>
@@ -166,11 +190,15 @@ export function AdminPanel({ adminKey }: { adminKey: string }) {
       <main className="relative mx-auto max-w-5xl px-4 py-6">
         {storage === "archivo" && (
           <p className="glass-soft mb-4 rounded-2xl px-4 py-3 text-xs">
-            Modo local: las citas se guardan en <code>.data/agenda.json</code>. En producción se usa la base de datos.
+            Modo local: las citas se guardan en <code>.data/agenda.json</code>. En producción se usa la base
+            de datos.
           </p>
         )}
         {error && (
-          <p className="mb-4 rounded-2xl border border-red-400/40 bg-red-500/10 px-4 py-3 text-sm text-red-100" role="alert">
+          <p
+            className="mb-4 rounded-2xl border border-red-400/40 bg-red-500/10 px-4 py-3 text-sm text-red-100"
+            role="alert"
+          >
             {error}
           </p>
         )}
@@ -189,7 +217,9 @@ export function AdminPanel({ adminKey }: { adminKey: string }) {
                     className={clsx("day-chip relative snap-start", day === k && "day-chip-on")}
                     onClick={() => setDay(k)}
                   >
-                    <span className="text-[10px] tracking-widest uppercase opacity-70">{k === today ? "Hoy" : f.weekday}</span>
+                    <span className="text-[10px] tracking-widest uppercase opacity-70">
+                      {k === today ? "Hoy" : f.weekday}
+                    </span>
                     <span className="font-display text-2xl leading-none">{f.day}</span>
                     <span className="text-[10px] uppercase opacity-60">{f.month}</span>
                     {n > 0 && (
@@ -209,11 +239,18 @@ export function AdminPanel({ adminKey }: { adminKey: string }) {
             </div>
 
             <div className="mt-6 flex items-center justify-between gap-2">
-              <h1 className="font-display text-2xl first-letter:uppercase">{formatDayLong(day, config.timeZone)}</h1>
+              <h1 className="font-display text-2xl first-letter:uppercase">
+                {formatDayLong(day, config.timeZone)}
+              </h1>
               <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>
                 <Plus className="size-4" aria-hidden="true" /> Agregar
               </button>
             </div>
+
+            <p className="text-muted mt-2 text-xs">
+              Toca «Atendida» al terminar cada corte: así la fila avanza y al cliente que sigue le llega el
+              aviso de que falta 1 turno para el suyo.
+            </p>
 
             {adding && (
               <AddForm
@@ -244,7 +281,9 @@ export function AdminPanel({ adminKey }: { adminKey: string }) {
                 >
                   <div className="flex flex-wrap items-start gap-4">
                     <div className="min-w-20">
-                      <p className="font-display chrome-text text-2xl leading-none">{timeLabel(b.date, b.time, config.timeZone)}</p>
+                      <p className="font-display chrome-text text-2xl leading-none">
+                        {timeLabel(b.date, b.time, config.timeZone)}
+                      </p>
                       <p className="text-muted mt-1 flex items-center gap-1 text-xs">
                         <Clock className="size-3" aria-hidden="true" /> {durationLabel(b.minutes)}
                       </p>
@@ -252,12 +291,15 @@ export function AdminPanel({ adminKey }: { adminKey: string }) {
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold">
                         {b.status === "bloqueo" ? b.serviceName : b.name}{" "}
-                        <span className={clsx("status-tag", `status-${b.status}`)}>{STATUS_LABEL[b.status]}</span>
+                        <span className={clsx("status-tag", `status-${b.status}`)}>
+                          {STATUS_LABEL[b.status]}
+                        </span>
                         {fresh.has(b.id) && <span className="status-tag bg-white text-black">Nueva</span>}
                       </p>
                       {b.status !== "bloqueo" && (
                         <p className="text-muted text-sm">
-                          {b.serviceName} · {b.price === null ? "Precio a convenir" : currency.format(b.price)}
+                          {b.serviceName} ·{" "}
+                          {b.price === null ? "Precio a convenir" : currency.format(b.price)}
                           {b.source === "barbero" && " · agregada por ti"}
                         </p>
                       )}
@@ -285,27 +327,48 @@ export function AdminPanel({ adminKey }: { adminKey: string }) {
                   </div>
                   <div className="mt-4 flex flex-wrap gap-2">
                     {b.status !== "bloqueo" && b.status !== "completada" && b.status !== "cancelada" && (
-                      <button type="button" className="btn btn-primary min-h-9 px-3 py-1 text-xs" onClick={() => setStatus(b, "completada")}>
+                      <button
+                        type="button"
+                        className="btn btn-primary min-h-9 px-3 py-1 text-xs"
+                        onClick={() => setStatus(b, "completada")}
+                      >
                         <Check className="size-4" aria-hidden="true" /> Atendida
                       </button>
                     )}
                     {b.status === "confirmada" && (
-                      <button type="button" className="btn btn-ghost min-h-9 px-3 py-1 text-xs" onClick={() => setStatus(b, "no-asistio")}>
+                      <button
+                        type="button"
+                        className="btn btn-ghost min-h-9 px-3 py-1 text-xs"
+                        onClick={() => setStatus(b, "no-asistio")}
+                      >
                         <UserX className="size-4" aria-hidden="true" /> No vino
                       </button>
                     )}
                     {b.status !== "bloqueo" && b.status !== "cancelada" && (
-                      <button type="button" className="btn btn-ghost min-h-9 px-3 py-1 text-xs" onClick={() => setStatus(b, "cancelada")}>
+                      <button
+                        type="button"
+                        className="btn btn-ghost min-h-9 px-3 py-1 text-xs"
+                        onClick={() => setStatus(b, "cancelada")}
+                      >
                         <Ban className="size-4" aria-hidden="true" /> Cancelar (libera la hora)
                       </button>
                     )}
                     {(b.status === "cancelada" || b.status === "completada" || b.status === "no-asistio") && (
-                      <button type="button" className="btn btn-ghost min-h-9 px-3 py-1 text-xs" onClick={() => setStatus(b, "confirmada")}>
+                      <button
+                        type="button"
+                        className="btn btn-ghost min-h-9 px-3 py-1 text-xs"
+                        onClick={() => setStatus(b, "confirmada")}
+                      >
                         Volver a agendada
                       </button>
                     )}
-                    <button type="button" className="btn btn-ghost min-h-9 px-3 py-1 text-xs" onClick={() => remove(b)}>
-                      <Trash2 className="size-4" aria-hidden="true" /> {b.status === "bloqueo" ? "Quitar bloqueo" : "Borrar"}
+                    <button
+                      type="button"
+                      className="btn btn-ghost min-h-9 px-3 py-1 text-xs"
+                      onClick={() => remove(b)}
+                    >
+                      <Trash2 className="size-4" aria-hidden="true" />{" "}
+                      {b.status === "bloqueo" ? "Quitar bloqueo" : "Borrar"}
                     </button>
                   </div>
                 </li>
@@ -324,7 +387,14 @@ function Stat({ label, value, small }: { label: string; value: string; small?: b
   return (
     <div className="glass rounded-3xl p-4">
       <p className="text-muted text-xs tracking-widest uppercase">{label}</p>
-      <p className={clsx("mt-1 font-semibold first-letter:uppercase", small ? "text-base" : "chrome-text text-2xl")}>{value}</p>
+      <p
+        className={clsx(
+          "mt-1 font-semibold first-letter:uppercase",
+          small ? "text-base" : "chrome-text text-2xl",
+        )}
+      >
+        {value}
+      </p>
     </div>
   );
 }
@@ -358,7 +428,13 @@ function AddForm({
   const [error, setError] = useState<string | null>(null);
   const minutes = kind === "cita" ? (findService(serviceId)?.minutes ?? 40) : blockMinutes;
   // El barbero puede agendar horas que ya pasaron hoy (cliente que llegó sin cita): se usa un "ahora" al inicio del día.
-  const options: TimeOption[] = timesFor(day, minutes, new Date(`${day}T00:00:00-05:00`), { ...config, leadMinutes: 0, daysAhead: 62 }, taken);
+  const options: TimeOption[] = timesFor(
+    day,
+    minutes,
+    new Date(`${day}T00:00:00-05:00`),
+    { ...config, leadMinutes: 0, daysAhead: 62 },
+    taken,
+  );
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -369,7 +445,9 @@ function AddForm({
       await api("/api/admin/citas", {
         method: "POST",
         body: JSON.stringify(
-          kind === "cita" ? { serviceId, date: day, time, name, phone, note } : { date: day, time, blockMinutes, note },
+          kind === "cita"
+            ? { serviceId, date: day, time, name, phone, note }
+            : { date: day, time, blockMinutes, note },
         ),
       });
       await onDone();
@@ -384,10 +462,18 @@ function AddForm({
     <form onSubmit={submit} className="glass mt-4 space-y-4 rounded-3xl p-5">
       <div className="flex items-center justify-between">
         <div className="flex gap-2">
-          <button type="button" className={clsx("chip", kind === "cita" && "chip-active")} onClick={() => setKind("cita")}>
+          <button
+            type="button"
+            className={clsx("chip", kind === "cita" && "chip-active")}
+            onClick={() => setKind("cita")}
+          >
             Cita
           </button>
-          <button type="button" className={clsx("chip", kind === "bloqueo" && "chip-active")} onClick={() => setKind("bloqueo")}>
+          <button
+            type="button"
+            className={clsx("chip", kind === "bloqueo" && "chip-active")}
+            onClick={() => setKind("bloqueo")}
+          >
             Bloquear rato
           </button>
         </div>
@@ -409,7 +495,11 @@ function AddForm({
       ) : (
         <label className="block text-sm">
           Cuánto tiempo
-          <select className="field mt-1" value={blockMinutes} onChange={(e) => setBlockMinutes(Number(e.target.value))}>
+          <select
+            className="field mt-1"
+            value={blockMinutes}
+            onChange={(e) => setBlockMinutes(Number(e.target.value))}
+          >
             {[20, 40, 60, 90, 120, 180, 240, 480].map((m) => (
               <option key={m} value={m}>
                 {durationLabel(m)}
@@ -435,17 +525,35 @@ function AddForm({
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block text-sm">
             Nombre
-            <input className="field mt-1" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={60} />
+            <input
+              className="field mt-1"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+              minLength={2}
+              maxLength={60}
+            />
           </label>
           <label className="block text-sm">
             Celular (opcional)
-            <input className="field mt-1" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" maxLength={16} />
+            <input
+              className="field mt-1"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              inputMode="tel"
+              maxLength={16}
+            />
           </label>
         </div>
       )}
       <label className="block text-sm">
         {kind === "cita" ? "Nota (opcional)" : "Motivo (opcional, ej. almuerzo)"}
-        <input className="field mt-1" value={note} onChange={(e) => setNote(e.target.value)} maxLength={120} />
+        <input
+          className="field mt-1"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          maxLength={120}
+        />
       </label>
       {error && <p className="text-sm text-red-200">{error}</p>}
       <button type="submit" className="btn btn-primary w-full" disabled={busy}>
@@ -469,7 +577,10 @@ function HoursEditor({ api, config }: { api: Api; config: AgendaConfig }) {
     setBusy(true);
     setMsg(null);
     try {
-      const r = await api<{ config: AgendaConfig }>("/api/admin/config", { method: "PUT", body: JSON.stringify(draft) });
+      const r = await api<{ config: AgendaConfig }>("/api/admin/config", {
+        method: "PUT",
+        body: JSON.stringify(draft),
+      });
       refreshAgendaConfig(r.config);
       setMsg("Guardado. La página ya muestra el horario nuevo.");
     } catch (e) {
@@ -499,9 +610,21 @@ function HoursEditor({ api, config }: { api: Api; config: AgendaConfig }) {
                 </label>
                 {h ? (
                   <span className="flex items-center gap-2">
-                    <input type="time" className="field w-32 py-2" value={h.open} onChange={(e) => setDay(d, { ...h, open: e.target.value })} aria-label={`${WEEKDAYS_ES[d]} abre`} />
+                    <input
+                      type="time"
+                      className="field w-32 py-2"
+                      value={h.open}
+                      onChange={(e) => setDay(d, { ...h, open: e.target.value })}
+                      aria-label={`${WEEKDAYS_ES[d]} abre`}
+                    />
                     a
-                    <input type="time" className="field w-32 py-2" value={h.close} onChange={(e) => setDay(d, { ...h, close: e.target.value })} aria-label={`${WEEKDAYS_ES[d]} cierra`} />
+                    <input
+                      type="time"
+                      className="field w-32 py-2"
+                      value={h.close}
+                      onChange={(e) => setDay(d, { ...h, close: e.target.value })}
+                      aria-label={`${WEEKDAYS_ES[d]} cierra`}
+                    />
                   </span>
                 ) : (
                   <span className="text-muted">Cerrado</span>
@@ -515,7 +638,11 @@ function HoursEditor({ api, config }: { api: Api; config: AgendaConfig }) {
       <section className="glass grid gap-4 rounded-3xl p-5 sm:grid-cols-3">
         <label className="block text-sm">
           Ofrecer horas cada
-          <select className="field mt-1" value={draft.stepMinutes} onChange={(e) => setDraft({ ...draft, stepMinutes: Number(e.target.value) })}>
+          <select
+            className="field mt-1"
+            value={draft.stepMinutes}
+            onChange={(e) => setDraft({ ...draft, stepMinutes: Number(e.target.value) })}
+          >
             {[10, 15, 20, 30].map((m) => (
               <option key={m} value={m}>
                 {m} minutos
@@ -525,7 +652,11 @@ function HoursEditor({ api, config }: { api: Api; config: AgendaConfig }) {
         </label>
         <label className="block text-sm">
           Reservar con al menos
-          <select className="field mt-1" value={draft.leadMinutes} onChange={(e) => setDraft({ ...draft, leadMinutes: Number(e.target.value) })}>
+          <select
+            className="field mt-1"
+            value={draft.leadMinutes}
+            onChange={(e) => setDraft({ ...draft, leadMinutes: Number(e.target.value) })}
+          >
             {[0, 15, 30, 60, 120].map((m) => (
               <option key={m} value={m}>
                 {m === 0 ? "sin margen" : `${durationLabel(m)} de anticipación`}
@@ -535,7 +666,11 @@ function HoursEditor({ api, config }: { api: Api; config: AgendaConfig }) {
         </label>
         <label className="block text-sm">
           Se puede reservar hasta
-          <select className="field mt-1" value={draft.daysAhead} onChange={(e) => setDraft({ ...draft, daysAhead: Number(e.target.value) })}>
+          <select
+            className="field mt-1"
+            value={draft.daysAhead}
+            onChange={(e) => setDraft({ ...draft, daysAhead: Number(e.target.value) })}
+          >
             {[1, 3, 7, 14, 21, 30].map((d) => (
               <option key={d} value={d}>
                 {d === 1 ? "solo hoy" : `${d} días`}
@@ -549,7 +684,13 @@ function HoursEditor({ api, config }: { api: Api; config: AgendaConfig }) {
         <h2 className="font-display text-xl">Días sin atención</h2>
         <p className="text-muted text-sm">Festivos, viajes o días libres: ese día no se puede agendar.</p>
         <div className="mt-3 flex gap-2">
-          <input type="date" className="field w-48 py-2" value={closed} onChange={(e) => setClosed(e.target.value)} aria-label="Fecha cerrada" />
+          <input
+            type="date"
+            className="field w-48 py-2"
+            value={closed}
+            onChange={(e) => setClosed(e.target.value)}
+            aria-label="Fecha cerrada"
+          />
           <button
             type="button"
             className="btn btn-ghost"

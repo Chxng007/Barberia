@@ -22,6 +22,8 @@ import { whatsappUrl } from "@/lib/whatsapp";
 import { ServiceIcon } from "@/components/ui/ServiceIcon";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppButton";
 import { Modal } from "./Modal";
+import { AlertButton } from "@/components/turno/AlertButton";
+import Link from "next/link";
 
 const STORAGE_KEY = "jb-cita";
 
@@ -556,10 +558,11 @@ function Done({
         >
           <CalendarPlus className="size-4" aria-hidden="true" /> Agregar al calendario
         </a>
-        <button type="button" className="btn btn-primary" onClick={onClose}>
-          Listo
-        </button>
+        <Link className="btn btn-primary" href={`/turno/${booking.code}`} onClick={onClose}>
+          Ver mi turno
+        </Link>
       </div>
+      <AlertButton code={booking.code} />
       <p className="text-muted flex items-center justify-center gap-1 text-xs">
         <Clock className="size-3" aria-hidden="true" /> ¿Necesitas cambiarla?{" "}
         <a
