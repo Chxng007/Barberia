@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: business.name,
     short_name: "JB Barber",
-    description: `La sala de ${business.name} en 3D. Agenda tu turno por WhatsApp.`,
+    description: `La sala de ${business.name} en 3D. Agenda tu cita en línea.`,
     start_url: "/",
     display: "standalone",
     background_color: "#0e0e0e",
